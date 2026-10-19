@@ -23,8 +23,12 @@ MAKE_HOOK_MATCH(
     GlobalNamespace::OVRSkeletonRenderer::SystemGestureBehavior systemGestureBehavior)
 {
 
+    // Restore the original miniature-mode width for our skeletons only.
+    UnityEngine::Material* material = self->RenderMaterial;
     float scale_in;
-    if (modManager.is_scene_GameCore == true &&
+    if (material &&
+        (material == modManager.leftHandSkeletonMat || material == modManager.rightHandSkeletonMat) &&
+        modManager.is_scene_GameCore == true &&
         modManager.multiplayerGameFailed == false &&
         getModConfig().HandMode.GetValue() == false &&
         getModConfig().ModEnabled.GetValue() == true)
@@ -52,13 +56,14 @@ MAKE_HOOK_MATCH(
     GlobalNamespace::OVRSkeletonRenderer *self)
 
 {
-    DEBUG("OVRSkeletonRenderer_Update");
 
-    // Exit early if not rendering fingers
-    if (getModConfig().handRendering.GetValue() == false)
-        return;
-
+    // Keep SDK confidence visibility current. Only hide our own renderers.
     OVRSkeletonRenderer_Update(self);
+    const bool right = self == modManager.rightOVRSkeletonRenderer;
+    if ((right || self == modManager.leftOVRSkeletonRenderer) &&
+        (!getModConfig().handRendering.GetValue() || !modManager.getHandIsTracked(right))) {
+        modManager.disable_skeletonRender_lines(self);
+    }
 }
 
 MAKE_HOOK_MATCH(
@@ -67,9 +72,11 @@ MAKE_HOOK_MATCH(
     void,
     GlobalNamespace::OVRSkeleton *self)
 {
-    DEBUG("OVRSkeleton_UpdateSkeleton");
 
     OVRSkeleton_UpdateSkeleton(self);
+
+    if (self != modManager.rightOVRSkeleton && self != modManager.leftOVRSkeleton)
+        return;
 
     // Dont move controllers in game when mod disabled
     if (getModConfig().ModEnabled.GetValue() == false)
@@ -85,63 +92,28 @@ MAKE_HOOK_MATCH(
         // Check whether the vrcontroller pointers are valid.
         // They get invalidated after a scene change.
         (modManager.vrcontroller_l == nullptr) ||
-        (modManager.vrcontroller_r == nullptr))
+        (modManager.vrcontroller_r == nullptr) ||
+        !modManager.vrcontroller_l->_viewAnchorTransform ||
+        !modManager.vrcontroller_r->_viewAnchorTransform)
     {
         return;
     }
 
-    // Target controller
-    GlobalNamespace::VRController *vrcntrl;
-
-    // Shift sabers forward in hands mode, backwards in normal (finger mode)
-    UnityEngine::Vector3 saber_pos_shift;
-
-    // Find position & rotation
-    UnityEngine::Transform *targ_bone_tranform;
-    bool flip_saber = false;
-    if (modManager.rightOVRSkeleton == self)
-    {
-        vrcntrl = modManager.vrcontroller_r;
-        if ((getModConfig().HandMode.GetValue() == true))
-        {
-            targ_bone_tranform = modManager.rightOVRSkeleton->_bones->get_Item((int)GlobalNamespace::OVRSkeleton::BoneId::Hand_WristRoot)->get_Transform();
-            saber_pos_shift = vrcntrl->_viewAnchorTransform->get_forward() * 0.15f;
-        }
-        else
-        {
-            if (modManager.rightHand_isTargetHandLeft == false)
-                targ_bone_tranform = modManager.rightOVRSkeleton->_bones->get_Item((int)modManager.rightTargetBone)->get_Transform();
-            else
-            {
-                flip_saber = true;
-                targ_bone_tranform = modManager.leftOVRSkeleton->_bones->get_Item((int)modManager.rightTargetBone)->get_Transform();
-            }
-            saber_pos_shift = vrcntrl->_viewAnchorTransform->get_forward() * (-0.15f);
-        }
-    }
-    else
-    {
-        vrcntrl = modManager.vrcontroller_l;
-        flip_saber = true;
-        if ((getModConfig().HandMode.GetValue() == true))
-        {
-            targ_bone_tranform = modManager.leftOVRSkeleton->_bones->get_Item((int)GlobalNamespace::OVRSkeleton::BoneId::Hand_WristRoot)->get_Transform();
-            saber_pos_shift = vrcntrl->_viewAnchorTransform->get_forward() * 0.15f;
-        }
-        else
-        {
-            if (modManager.leftHand_isTargetHandRight == false)
-                targ_bone_tranform = modManager.leftOVRSkeleton->_bones->get_Item((int)modManager.leftTargetBone)->get_Transform();
-            else
-            {
-                flip_saber = false;
-                targ_bone_tranform = modManager.rightOVRSkeleton->_bones->get_Item((int)modManager.leftTargetBone)->get_Transform();
-            }
-            saber_pos_shift = vrcntrl->_viewAnchorTransform->get_forward() * (-0.15f);
-        }
-    }
-    auto targ_rot = targ_bone_tranform->get_rotation() * UnityEngine::Quaternion::Euler(flip_saber ? 180.f : 0.0f, 90.0f, 0.0f);
-    auto targ_pos = targ_bone_tranform->get_position() + saber_pos_shift;
+    const bool rightSaber = modManager.rightOVRSkeleton == self;
+    auto vrcntrl = rightSaber ? modManager.vrcontroller_r : modManager.vrcontroller_l;
+    const bool handMode = getModConfig().HandMode.GetValue();
+    const bool sourceRight = handMode ? rightSaber :
+        (rightSaber ? !modManager.rightHand_isTargetHandLeft : modManager.leftHand_isTargetHandRight);
+    auto skeleton = sourceRight ? modManager.rightOVRSkeleton : modManager.leftOVRSkeleton;
+    auto hand = sourceRight ? modManager.rightOVRHand : modManager.leftOVRHand;
+    if (!hand || !modManager.getHandIsTracked(sourceRight)) return;
+    auto bone = handMode ? FingerSaber::GetWristTransform(skeleton) :
+        FingerSaber::GetBoneTransform(skeleton, (int)(rightSaber ? modManager.rightTargetBone : modManager.leftTargetBone));
+    if (!bone) return;
+    auto targ_rot = FingerSaber::GetSaberRotation(skeleton, bone);
+    auto targ_pos = bone->get_position() +
+        UnityEngine::Quaternion::op_Multiply(targ_rot, UnityEngine::Vector3{0.f, 0.f, 1.f}) * (handMode ? 0.15f : -0.15f);
+    FingerSaber::BeginHandOverride(vrcntrl);
     // Apply transform
     vrcntrl->_viewAnchorTransform->set_rotation(targ_rot);
     vrcntrl->_viewAnchorTransform->set_position(targ_pos);

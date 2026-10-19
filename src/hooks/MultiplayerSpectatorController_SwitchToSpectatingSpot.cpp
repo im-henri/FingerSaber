@@ -19,7 +19,7 @@ MAKE_HOOK_MATCH(
     MultiplayerSpectatorController_SwitchToSpectatingSpot(self, spectatingSpot);
 
     // Early exit when mod not enabled
-    if (getModConfig().ModEnabled.GetValue() == false)
+    if (!getModConfig().ModEnabled.GetValue() || !modManager.handTrackingObjectsParent || !spectatingSpot)
         return;
 
     // Moving hands to the target spectation spot

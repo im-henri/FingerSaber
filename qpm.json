@@ -6,7 +6,7 @@
   "info": {
     "name": "FingerSaber",
     "id": "fingersaber",
-    "version": "0.2.1",
+    "version": "0.2.2",
     "url": null,
     "additionalData": {
       "overrideSoName": "libfingersaber.so",
@@ -38,7 +38,7 @@
         "pwsh ./scripts/pull-tombstone.ps1"
       ]
     },
-    "ndk": "^27.2.12479018",
+    "ndk": "^29.0.14206865",
     "qmodIncludeDirs": [],
     "qmodIncludeFiles": [],
     "qmodOutput": null
@@ -46,12 +46,12 @@
   "dependencies": [
     {
       "id": "beatsaber-hook",
-      "versionRange": "^6.4.2",
+      "versionRange": "^9.3.0",
       "additionalData": {}
     },
     {
       "id": "scotland2",
-      "versionRange": "^0.1.6",
+      "versionRange": "^0.1.7",
       "additionalData": {
         "includeQmod": false,
         "private": true
@@ -59,32 +59,47 @@
     },
     {
       "id": "bsml",
-      "versionRange": "^0.4.53",
+      "versionRange": "^0.6.5",
       "additionalData": {}
     },
     {
       "id": "bs-cordl",
-      "versionRange": "4006.*",
+      "versionRange": "^4503.0.0",
       "additionalData": {}
     },
     {
       "id": "config-utils",
-      "versionRange": "^2.0.3",
+      "versionRange": "^3.0.0",
       "additionalData": {}
     },
     {
       "id": "custom-types",
-      "versionRange": "^0.18.3",
+      "versionRange": "^0.21.2",
       "additionalData": {}
     },
     {
       "id": "paper2_scotland2",
-      "versionRange": "^4.6.4",
+      "versionRange": "^4.8.0",
       "additionalData": {}
     },
     {
       "id": "metacore",
-      "versionRange": "^1.0.0",
+      "versionRange": "^2.0.6",
+      "additionalData": {}
+    },
+    {
+      "id": "metacore-bs",
+      "versionRange": "^1.0.1",
+      "additionalData": {}
+    },
+    {
+      "id": "flamingo",
+      "versionRange": "^1.2.1",
+      "additionalData": {}
+    },
+    {
+      "id": "reflectcpp",
+      "versionRange": "^0.25.0",
       "additionalData": {}
     }
   ]

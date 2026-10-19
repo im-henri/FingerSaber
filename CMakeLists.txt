@@ -18,8 +18,8 @@ project(${COMPILE_ID})
 set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 
 # c++ standard
-set(CMAKE_CXX_STANDARD 20)
-set(CMAKE_CXX_STANDARD_REQUIRED 20)
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
 # define that stores the actual source directory
 set(SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/src)
@@ -105,3 +105,12 @@ add_custom_command(TARGET ${COMPILE_ID} POST_BUILD
         COMMAND ${CMAKE_COMMAND} -E copy ${a_file} debug/${file}
         COMMENT "Copy a files for ndk stack")
         endforeach()
+
+# Focused compile-time checks for legacy/OpenXR finger selection.
+add_library(fingersaber-policy-check OBJECT EXCLUDE_FROM_ALL tests/hand-tracking-policy.cpp)
+target_include_directories(fingersaber-policy-check PRIVATE ${INCLUDE_DIR})
+
+option(FINGERSABER_TRACKING_DIAGNOSTICS "Log bounded hand-tracking samples" OFF)
+if(FINGERSABER_TRACKING_DIAGNOSTICS)
+    target_compile_definitions(${COMPILE_ID} PRIVATE FINGERSABER_TRACKING_DIAGNOSTICS)
+endif()

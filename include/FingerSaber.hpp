@@ -2,7 +2,6 @@
 
 #include "main.hpp"
 
-#include "GlobalNamespace/OculusVRHelper.hpp"
 
 #include "GlobalNamespace/OVRSkeleton.hpp"
 #include "GlobalNamespace/OVRBone.hpp"
@@ -40,12 +39,20 @@ public:
     inline bool getRHandClickRequested() { return _rHandClickRequested; }
     inline bool getLHandClickRequested() { return _lHandClickRequested; }
 
+    inline bool getHandIsTracked(bool right) { return right ? _oculusRHandIsTracked : _oculusLHandIsTracked; }
+    static bool BeginHandOverride(GlobalNamespace::VRController* controller);
+    static void RestoreControllerOffset(GlobalNamespace::VRController* controller);
+
     inline bool getEitherHandIsTracked() { return _oculusLHandIsTracked || _oculusRHandIsTracked; }
 
     void update_LRHandIsTracked();
     void update_LRHandClickRequested();
 
     void update_LRTargetBone();
+    static UnityEngine::Transform* GetBoneTransform(GlobalNamespace::OVRSkeleton* skeleton, int bone);
+    static UnityEngine::Transform* GetWristTransform(GlobalNamespace::OVRSkeleton* skeleton);
+
+    static UnityEngine::Quaternion GetSaberRotation(GlobalNamespace::OVRSkeleton* skeleton, UnityEngine::Transform* bone);
 
     void update_scoreSubmission();
 
@@ -55,8 +62,6 @@ public:
     bool is_scene_GameCore = false;
     bool is_GamePaused = false;
 
-    bool handPreviouslyTracked = false;
-    bool should_RefreshControllersReference = false;
 
     GlobalNamespace::OVRSkeleton::BoneId rightTargetBone = 0;
     GlobalNamespace::OVRSkeleton::BoneId leftTargetBone = 0;

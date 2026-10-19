@@ -74,5 +74,5 @@ foreach ($lib in $modJson.libraryFiles) {
 $zip = $qmodName + ".zip"
 $qmod = $qmodName + ".qmod"
 
-Compress-Archive -Path $filelist -DestinationPath $zip -Update
+Compress-Archive -Path $filelist -DestinationPath $zip -Force
 Move-Item $zip $qmod -Force
