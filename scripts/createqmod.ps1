@@ -3,6 +3,9 @@ Param(
     [String] $qmodName="",
 
     [Parameter(Mandatory=$false)]
+    [String] $buildDir="./build",
+
+    [Parameter(Mandatory=$false)]
     [Switch] $help
 )
 
@@ -11,6 +14,7 @@ if ($help -eq $true) {
     Write-Output "`n-- Arguments --`n"
 
     Write-Output "-QmodName `t The file name of your qmod"
+    Write-Output "-BuildDir `t The compiled library directory (default ./build)"
 
     exit
 }
@@ -35,7 +39,7 @@ if ((-not ($cover -eq "./")) -and (Test-Path $cover)) {
 }
 
 foreach ($mod in $modJson.modFiles) {
-    $path = "./build/" + $mod
+    $path = Join-Path $buildDir $mod
     if (-not (Test-Path $path)) {
         $path = "./extern/libs/" + $mod
     }
@@ -47,7 +51,7 @@ foreach ($mod in $modJson.modFiles) {
 }
 
 foreach ($mod in $modJson.lateModFiles) {
-    $path = "./build/" + $mod
+    $path = Join-Path $buildDir $mod
     if (-not (Test-Path $path)) {
         $path = "./extern/libs/" + $mod
     }
@@ -60,7 +64,7 @@ foreach ($mod in $modJson.lateModFiles) {
 
 
 foreach ($lib in $modJson.libraryFiles) {
-    $path = "./build/" + $lib
+    $path = Join-Path $buildDir $lib
     if (-not (Test-Path $path)) {
         $path = "./extern/libs/" + $lib
     }

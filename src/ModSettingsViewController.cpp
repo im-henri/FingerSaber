@@ -72,6 +72,17 @@ void FingerSaberSettings::ModSettingsViewController::DidActivate(bool firstActiv
        });
        BSML::Lite::AddHoverHint(this->modEnabledToggle->get_gameObject(),  "Disables the mod. (Disable from BMBF to completely disable the mod)");
 
+        static std::array<std::string_view, 3> backends{"Auto", "OpenXR", "Oculus"};
+        const int savedBackend = getModConfig().TrackingBackend.GetValue();
+        auto trackingBackend = BSML::Lite::CreateDropdown(container->get_transform(), "Hand Tracking",
+            backends[savedBackend >= 0 && savedBackend <= 2 ? savedBackend : 0], backends, [](auto value) {
+                const int backend = value == "OpenXR" ? 1 : value == "Oculus" ? 2 : 0;
+                getModConfig().TrackingBackend.SetValue(backend, true);
+                modManager._InitializeHands(true);
+            });
+        BSML::Lite::AddHoverHint(trackingBackend->get_gameObject(),
+            "Auto uses OpenXR joint tracking and hand interaction when available, otherwise Oculus. Restart after installing to enable OpenXR extensions.");
+
         // OtherHandClicks Toggle
         auto OtherHandClicksToggle = BSML::Lite::CreateToggle(container->get_transform(), "Pinch-Click With Other Hand", getModConfig().OtherHandClicks.GetValue(), [](bool value) {
             getModConfig().OtherHandClicks.SetValue(value, true);

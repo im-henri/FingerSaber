@@ -28,6 +28,7 @@ extern "C" __attribute__((visibility("default"))) void load() {
     BSML::Init();
 
     INFO("Installing hooks...");
+    FingerSaberTracking::InstallOpenXRHooks();
     modManager.InstallHooks();
     INFO("Installed all hooks!");
 

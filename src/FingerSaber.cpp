@@ -88,8 +88,10 @@ void FingerSaber::update_scoreSubmission()
     MetaCore::Game::SetScoreSubmission(modInfo.id, !getModConfig().ModEnabled.GetValue());
 }
 
-void FingerSaber::_Destroy_OculusHands()
+void FingerSaber::_DestroyHands()
 {
+    if (vrcontroller_r) RestoreControllerOffset(vrcontroller_r);
+    if (vrcontroller_l) RestoreControllerOffset(vrcontroller_l);
     auto old_HandTracking_container = UnityEngine::GameObject::Find("HandTracking_container");
     if (old_HandTracking_container)
     {
@@ -98,6 +100,9 @@ void FingerSaber::_Destroy_OculusHands()
 
     // Regardless if destroy was initiated or not, we can assure that the handTrackingObject is nullptr,
     // as HandTracking_container is created with DontDestroyOnLoad option -> If they exists they must either exists in scene.
+    _xrJoints = {};
+    _xrLines = {};
+    _xrSample = {};
     handTrackingObjectsParent = nullptr;
     rightOVRHand = nullptr;
     leftOVRHand = nullptr;
@@ -105,13 +110,14 @@ void FingerSaber::_Destroy_OculusHands()
     leftOVRSkeleton = nullptr;
     rightOVRSkeletonRenderer = nullptr;
     leftOVRSkeletonRenderer = nullptr;
-    _oculusRHandIsTracked = _oculusLHandIsTracked = false;
+    _rHandIsTracked = _lHandIsTracked = false;
     _rHandClickRequested = _lHandClickRequested = false;
 }
 
 void FingerSaber::_InitializeOculusHands()
 {
-    INFO("Oculus Hand MENU Initialization ..");
+    _usingOpenXR = false;
+    INFO("Initializing Oculus hand tracking");
 
     // Only create the material if it did not exist yet
     if (leftHandSkeletonMat == nullptr || rightHandSkeletonMat == nullptr)
@@ -119,7 +125,7 @@ void FingerSaber::_InitializeOculusHands()
         createNewSkeletonMaterials();
     }
 
-    this->_Destroy_OculusHands();
+    this->_DestroyHands();
     if (!leftHandSkeletonMat || !rightHandSkeletonMat)
         return;
 
@@ -237,8 +243,8 @@ void FingerSaber::update_LRHandIsTracked()
         return !GlobalNamespace::OVRPlugin::AreHandPosesGeneratedByControllerData(GlobalNamespace::OVRPlugin::Step::Render, node) &&
             !GlobalNamespace::OVRPlugin::GetControllerIsInHand(GlobalNamespace::OVRPlugin::Step::Render, controller);
     };
-    _oculusRHandIsTracked = opticalHand(rightOVRHand, true);
-    _oculusLHandIsTracked = opticalHand(leftOVRHand, false);
+    _rHandIsTracked = opticalHand(rightOVRHand, true);
+    _lHandIsTracked = opticalHand(leftOVRHand, false);
 #ifdef FINGERSABER_TRACKING_DIAGNOSTICS
     // Bounded diagnostics, excluded from normal builds.
     static int nextFrame = 0;
@@ -262,8 +268,8 @@ void FingerSaber::update_LRHandIsTracked()
 }
 void FingerSaber::update_LRHandClickRequested()
 {
-    _rHandClickRequested = _oculusRHandIsTracked && rightOVRHand->GetFingerIsPinching(GlobalNamespace::OVRHand::HandFinger::Index);
-    _lHandClickRequested = _oculusLHandIsTracked && leftOVRHand->GetFingerIsPinching(GlobalNamespace::OVRHand::HandFinger::Index);
+    _rHandClickRequested = _rHandIsTracked && rightOVRHand->GetFingerIsPinching(GlobalNamespace::OVRHand::HandFinger::Index);
+    _lHandClickRequested = _lHandIsTracked && leftOVRHand->GetFingerIsPinching(GlobalNamespace::OVRHand::HandFinger::Index);
 }
 
 void FingerSaber::disable_skeletonRender_lines(GlobalNamespace::OVRSkeletonRenderer *skeletonRenderer)

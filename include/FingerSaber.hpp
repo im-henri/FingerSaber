@@ -1,6 +1,10 @@
 #pragma once
 
 #include "main.hpp"
+#include "OpenXRHandTracking.hpp"
+#include <array>
+
+namespace UnityEngine { class LineRenderer; }
 
 
 #include "GlobalNamespace/OVRSkeleton.hpp"
@@ -26,10 +30,17 @@ public:
 
     // --- Public Methods ---
 
-    // Creates new oculus hand things
+    void _InitializeHands(bool preserveParent = false);
+    void UpdateTracking();
+    void UpdateHandActions();
+    void ApplyGameplayHandPose(bool rightSaber);
+    bool TryGetHandPose(bool right, bool wrist, int target, UnityEngine::Vector3& position, UnityEngine::Quaternion& rotation);
+    bool isUsingOpenXR() const { return _usingOpenXR; }
+
+    // Creates the legacy Oculus hand components.
     void _InitializeOculusHands();
     // Tries to destory oculus hand things if they are found. Returns true if destroy call was initiated
-    void _Destroy_OculusHands();
+    void _DestroyHands();
 
     void ChangeRightSkeletonRendererColor(UnityEngine::Color col);
     void ChangeLeftSkeletonRendererColor(UnityEngine::Color col);
@@ -39,11 +50,11 @@ public:
     inline bool getRHandClickRequested() { return _rHandClickRequested; }
     inline bool getLHandClickRequested() { return _lHandClickRequested; }
 
-    inline bool getHandIsTracked(bool right) { return right ? _oculusRHandIsTracked : _oculusLHandIsTracked; }
+    inline bool getHandIsTracked(bool right) { return right ? _rHandIsTracked : _lHandIsTracked; }
     static bool BeginHandOverride(GlobalNamespace::VRController* controller);
     static void RestoreControllerOffset(GlobalNamespace::VRController* controller);
 
-    inline bool getEitherHandIsTracked() { return _oculusLHandIsTracked || _oculusRHandIsTracked; }
+    inline bool getEitherHandIsTracked() { return _lHandIsTracked || _rHandIsTracked; }
 
     void update_LRHandIsTracked();
     void update_LRHandClickRequested();
@@ -101,11 +112,19 @@ public:
     GlobalNamespace::MultiplayerSpectatorController *mp_spectatorController = nullptr;
 
 private:
+    void _InitializeOpenXRHands();
+    void UpdateOpenXRVisuals(const FingerSaberTracking::TrackingSample& sample);
+    bool _usingOpenXR = false;
+    int _lastTrackingFrame = -1;
+    int _retryInitializationFrame = 0;
+    FingerSaberTracking::TrackingSample _xrSample{};
+    std::array<std::array<UnityEngine::Transform*, XR_HAND_JOINT_COUNT_EXT>, 2> _xrJoints{};
+    std::array<std::array<UnityEngine::LineRenderer*, XR_HAND_JOINT_COUNT_EXT>, 2> _xrLines{};
     bool _rHandClickRequested = false;
     bool _lHandClickRequested = false;
 
-    bool _oculusRHandIsTracked = false;
-    bool _oculusLHandIsTracked = false;
+    bool _rHandIsTracked = false;
+    bool _lHandIsTracked = false;
 
     // Hook Install Calls
     void _Hook_SceneManager_SetActiveScene();

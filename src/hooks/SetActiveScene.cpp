@@ -62,7 +62,7 @@ MAKE_HOOK_MATCH(
         INFO("New scene name: {}", sceneName_str);
 
         // Initialize things on every scene change
-        modManager._InitializeOculusHands();
+        modManager._InitializeHands();
 
         modManager.is_scene_GameCore = is_GameCore;
     }

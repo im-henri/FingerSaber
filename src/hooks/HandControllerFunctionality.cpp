@@ -54,6 +54,7 @@ MAKE_HOOK_MATCH(
     void,
     GlobalNamespace::VRController *self)
 {
+    modManager.UpdateTracking();
     const bool right = self->node == UnityEngine::XR::XRNode::RightHand;
     const bool left = self->node == UnityEngine::XR::XRNode::LeftHand;
     const bool gameplay = modManager.is_scene_GameCore && !modManager.is_GamePaused && !modManager.multiplayerGameFailed;
@@ -69,22 +70,20 @@ MAKE_HOOK_MATCH(
 
     if (right && !modManager.vrcontroller_r) modManager.vrcontroller_r = self;
     if (left && !modManager.vrcontroller_l) modManager.vrcontroller_l = self;
-    if (gameplay) return; // Skeleton updates apply the fingertip pose.
-
-    auto skeleton = self->node == UnityEngine::XR::XRNode::RightHand
-        ? modManager.rightOVRSkeleton : modManager.leftOVRSkeleton;
-    auto hand = self->node == UnityEngine::XR::XRNode::RightHand
-        ? modManager.rightOVRHand : modManager.leftOVRHand;
-    auto hand_bone_transform = FingerSaber::GetWristTransform(skeleton);
-    if (!hand || !hand->IsTracked || !hand->IsDataValid ||
-        !hand_bone_transform || !self->_viewAnchorTransform) {
+    UnityEngine::Vector3 targ_pos;
+    UnityEngine::Quaternion targ_rot;
+    const bool wrist = !gameplay || getModConfig().HandMode.GetValue();
+    const int target = right ? getModConfig().RightHandTargetIdx.GetValue() : getModConfig().LeftHandTargetIdx.GetValue();
+    if (!self->_viewAnchorTransform || !modManager.TryGetHandPose(sourceRight, wrist, target, targ_pos, targ_rot)) {
         FingerSaber::RestoreControllerOffset(self);
         VRController_Update(self);
         return;
     }
-    auto targ_rot = FingerSaber::GetSaberRotation(skeleton, hand_bone_transform);
-    auto targ_pos = hand_bone_transform->get_position() +
-        UnityEngine::Quaternion::op_Multiply(targ_rot, UnityEngine::Vector3{0.f, 0.f, 1.f}) * 0.175f;
+    if (gameplay) {
+        modManager.ApplyGameplayHandPose(right);
+        return;
+    }
+    targ_pos = targ_pos + UnityEngine::Quaternion::op_Multiply(targ_rot, UnityEngine::Vector3{0.f, 0.f, 1.f}) * 0.175f;
 
     if (FingerSaber::BeginHandOverride(self)) {
         if (right) { modManager.menu_r_quaternion = targ_rot; modManager.menu_r_vector3 = targ_pos; }
@@ -130,54 +129,9 @@ MAKE_HOOK_MATCH(
     if (self != modManager.rightOVRHand && self != modManager.leftOVRHand)
         return;
 
-    // Read the hand components directly; the game now uses UnityXR for controllers.
-    if (modManager.rightOVRHand && modManager.leftOVRHand)
-    {
-        modManager.update_LRHandIsTracked();
-        modManager.update_LRHandClickRequested();
-    }
-
-    bool isEitherHandTracked = modManager.getEitherHandIsTracked();
-
-    // Autopause on lost hands
-    if ((modManager.pauseController != nullptr) &&
-        // Hands not found
-        (isEitherHandTracked == false) &&
-        // Not yet paused
-        (modManager.is_GamePaused == false) &&
-        // In-game
-        (modManager.is_scene_GameCore == true) &&
-        // Autopause enabled
-        (getModConfig().AutoPause.GetValue() == true) &&
-        getModConfig().ModEnabled.GetValue())
-    {
-        modManager.pauseController->Pause();
-    }
-
-    // Checking any of the hand is tracked.
-    if (isEitherHandTracked == false)
-        return;
-
-    // Both hand components update each frame. Process the pause edge only once.
-    static int lastPauseFrame = -1;
-    const int frame = UnityEngine::Time::get_frameCount();
-    if (frame == lastPauseFrame)
-        return;
-    lastPauseFrame = frame;
-    if (modManager.is_scene_GameCore && getModConfig().ModEnabled.GetValue())
-    {
-        auto getButton = static_cast<bool (*)(GlobalNamespace::OVRInput::Button, GlobalNamespace::OVRInput::Controller)>(&GlobalNamespace::OVRInput::GetDown);
-        if (getButton(GlobalNamespace::OVRInput::Button::Start, GlobalNamespace::OVRInput::Controller::Hands))
-        {
-            if (modManager.pauseController)
-            {
-                if (modManager.is_GamePaused)
-                    modManager.pauseController->Resume();
-                else
-                    modManager.pauseController->Pause();
-            }
-        }
-    }
+    modManager.update_LRHandIsTracked();
+    modManager.update_LRHandClickRequested();
+    modManager.UpdateHandActions();
 }
 
 MAKE_HOOK_MATCH(
@@ -186,6 +140,7 @@ MAKE_HOOK_MATCH(
     float,
     GlobalNamespace::UnityXRHelper* self, UnityEngine::XR::XRNode node)
 {
+    modManager.UpdateTracking();
     const float nativeTrigger = UnityXRHelper_GetTriggerValue(self, node);
     const bool menuInput = !modManager.is_scene_GameCore || modManager.is_GamePaused || modManager.multiplayerGameFailed;
     const bool right = node == UnityEngine::XR::XRNode::RightHand;

@@ -6,6 +6,9 @@ DECLARE_CONFIG(ModConfig) {
     CONFIG_VALUE(PlatformHeightOffsetMeters,   float, "platformHeightOffsetMeters",   -0.34);
     CONFIG_VALUE(PlatformDistanceOffsetMeters, float, "platformDistanceOffsetMeters", -0.25);
 
+    // 0 = Auto, 1 = OpenXR, 2 = Oculus.
+    CONFIG_VALUE(TrackingBackend, int, "TrackingBackend", 0);
+
     CONFIG_VALUE(AutoPause, bool, "AutoPause", true);
 
     CONFIG_VALUE(handRendering, bool, "handRendering", true);
