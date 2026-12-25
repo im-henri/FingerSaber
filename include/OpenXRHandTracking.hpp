@@ -19,6 +19,7 @@ namespace FingerSaberTracking {
         bool tracked = false;
         bool pinch = false;
         std::array<XrHandJointLocationEXT, XR_HAND_JOINT_COUNT_EXT> joints{};
+        bool suppressControllerFallback = false;
     };
 
     struct TrackingSample {
@@ -34,6 +35,16 @@ namespace FingerSaberTracking {
         constexpr auto required = XR_SPACE_LOCATION_POSITION_VALID_BIT |
             XR_SPACE_LOCATION_ORIENTATION_VALID_BIT | XR_SPACE_LOCATION_POSITION_TRACKED_BIT;
         return (flags & required) == required;
+    }
+
+    enum class ControllerPose { Native, Hand, Disconnected };
+
+    inline ControllerPose ResolveControllerPose(const TrackingSample& sample, bool right, int joint) {
+        if (!sample.ready) return ControllerPose::Native;
+        const auto& hand = sample.hands[right ? 1 : 0];
+        if (hand.tracked && ValidJoint(hand.joints[joint].locationFlags)) return ControllerPose::Hand;
+        return hand.tracked || hand.suppressControllerFallback
+            ? ControllerPose::Disconnected : ControllerPose::Native;
     }
 
     // OpenXR is right handed; Unity is left handed.

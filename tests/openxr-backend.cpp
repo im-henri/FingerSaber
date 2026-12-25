@@ -29,6 +29,7 @@ namespace {
     XrTime expectedTime = 100;
     XrPath nextPath = 1;
     std::unordered_map<std::string, XrPath> paths;
+    std::array<XrPath, 2> profiles{};
 
     XrResult XRAPI_PTR CreateTracker(XrSession s, const XrHandTrackerCreateInfoEXT* info, XrHandTrackerEXT* out) {
         assert(s == session);
@@ -78,6 +79,12 @@ namespace {
         *out = paths[name];
         return XR_SUCCESS;
     }
+    XrResult XRAPI_PTR CurrentProfile(XrSession s, XrPath path, XrInteractionProfileState* state) {
+        assert(s == session && state->type == XR_TYPE_INTERACTION_PROFILE_STATE);
+        assert(path == paths.at("/user/hand/left") || path == paths.at("/user/hand/right"));
+        state->interactionProfile = profiles[path == paths.at("/user/hand/right")];
+        return XR_SUCCESS;
+    }
     XrResult XRAPI_PTR GetBoolean(XrSession s, const XrActionStateGetInfo*, XrActionStateBoolean* out) {
         assert(s == session);
         out->isActive = actionActive;
@@ -105,6 +112,7 @@ namespace {
         FUNCTION("xrDestroyActionSet", DestroySet)
         FUNCTION("xrCreateAction", CreateAction)
         FUNCTION("xrStringToPath", ToPath)
+        FUNCTION("xrGetCurrentInteractionProfile", CurrentProfile)
         FUNCTION("xrGetActionStateBoolean", GetBoolean)
         FUNCTION("xrGetActionStateFloat", GetFloat)
 #undef FUNCTION
@@ -213,6 +221,47 @@ int main() {
     interaction.Attached(session);
     assert(interaction.ActiveActionSet(session));
     assert(!interaction.ActiveActionSet(Handle<XrSession>(999)));
+    {
+        TrackingSample pair{};
+        pair.ready = true;
+        for (auto& hand : pair.hands) {
+            hand.tracked = true;
+            hand.joints[XR_HAND_JOINT_WRIST_EXT].locationFlags = valid;
+        }
+        const auto opticalProfile = paths.at("/interaction_profiles/ext/hand_interaction_ext");
+        XrPath touch{};
+        ToPath(instance, "/interaction_profiles/oculus/touch_controller", &touch);
+        profiles = {opticalProfile, opticalProfile};
+        auto update = [&] {
+            interaction.ReadActions(session, true);
+            assert(interaction.Apply(session, pair));
+        };
+        auto pose = [&](bool right) { return ResolveControllerPose(pair, right, XR_HAND_JOINT_WRIST_EXT); };
+        update();
+        assert(pose(false) == ControllerPose::Hand && pose(true) == ControllerPose::Hand);
+        // Loss on one side must release its trigger even if the pinch is still held.
+        pinchValue = 1;
+        pair.hands[0].tracked = false;
+        update();
+        assert(pose(false) == ControllerPose::Disconnected && pose(true) == ControllerPose::Hand);
+        assert(!pair.hands[0].pinch && pair.hands[1].pinch);
+        profiles[0] = XR_NULL_PATH;
+        pair.hands[1].tracked = false;
+        update();
+        assert(pose(false) == ControllerPose::Disconnected && pose(true) == ControllerPose::Disconnected);
+        profiles[0] = touch;
+        pair.hands[1].tracked = true;
+        update();
+        assert(pose(false) == ControllerPose::Native && pose(true) == ControllerPose::Hand);
+        assert(ResolveControllerPose(pair, true, XR_HAND_JOINT_INDEX_TIP_EXT) == ControllerPose::Disconnected);
+        pair.hands[1].joints[XR_HAND_JOINT_INDEX_TIP_EXT].locationFlags = valid;
+        assert(ResolveControllerPose(pair, true, XR_HAND_JOINT_INDEX_TIP_EXT) == ControllerPose::Hand);
+        pair.ready = false;
+        assert(pose(true) == ControllerPose::Native);
+        profiles = {opticalProfile, opticalProfile};
+        pinchValue = 0;
+        update();
+    }
     auto readPinch = [&] {
         interaction.ReadActions(session, true);
         assert(interaction.Apply(session, sample));

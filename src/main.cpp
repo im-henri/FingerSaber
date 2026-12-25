@@ -5,8 +5,8 @@
 
 #include "ModSettingsViewController.hpp"
 #include "ModGameplaySetupMenu.hpp"
-#include "bsml/shared/Helpers/delegates.hpp"
-#include "bsml/shared/BSML.hpp"
+#include "bsml/Helpers/delegates.hpp"
+#include "bsml/BSML.hpp"
 
 inline modloader::ModInfo modInfo = {MOD_ID, VERSION, 0};  // Stores the ID and version of our mod, and is sent to the modloader upon startup
 

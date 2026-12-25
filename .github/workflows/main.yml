@@ -2,8 +2,7 @@ name: NDK build
 
 env:
   module_id: fingersaber
-  qmodName: FingerSaber 
-  cache-name: FS_cache
+  qmodName: FingerSaber
 
 on:
   workflow_dispatch:
@@ -15,7 +14,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
-    
+
     steps:
     - uses: actions/checkout@v4
       name: Checkout
@@ -25,40 +24,38 @@ jobs:
 
     - uses: seanmiddleditch/gha-setup-ninja@v5
 
-   
-
-    - name: Get QPM
-      uses: Fernthedev/qpm-action@v1
+    - name: Set up QPM2
+      uses: Fernthedev/qpm-action@v2
       with:
         resolve_ndk: true
-        #required
-        workflow_token: ${{secrets.GITHUB_TOKEN}}
-        restore: true # will run restore on download
-        cache: true #will cache dependencies
-        
-    - name: Build
-      run: |
-        cd ${GITHUB_WORKSPACE}
-        pwsh -Command ./scripts/build.ps1
-        qpm qmod build
+        workflow_token: ${{ secrets.GITHUB_TOKEN }}
+        restore: true
+        cache: true
 
-    - name: Create Qmod
+    - name: Build FingerSaber and check the QMOD
       run: |
-        pwsh -Command ./scripts/createqmod.ps1 ${{env.qmodName}}
+        qpm2 qmod zip
+        cmake --build build --target fingersaber-policy-check
+        unzip -t "$qmodName.qmod"
+        unzip -p "$qmodName.qmod" libfingersaber.so | cmp - build/libfingersaber.so
+        unzip -p "$qmodName.qmod" mod.json | jq -e --slurpfile qpm qpm2.json '
+          .id == $qpm[0].id and .version == $qpm[0].version and
+          .modloader == "Scotland2" and .packageVersion == "1.47.0_38915" and
+          .modFiles == ["libfingersaber.so"] and .lateModFiles == [] and
+          (.dependencies | map({key: .id, value: .version}) | from_entries) ==
+          ($qpm[0].dependencies | with_entries(select(.value.qmod == "required") | .value = .value.versionRange))'
 
-    - name: Get Library Name
-      id: libname
+    - name: Test OpenXR tracking
       run: |
-        cd ./build/
-        pattern="lib${module_id}*.so"
-        files=( $pattern )
-        echo ::set-output name=NAME::"${files[0]}"
+        cmake -S tests -B build/host -G Ninja
+        cmake --build build/host
+        ctest --test-dir build/host --output-on-failure
 
     - name: Upload non-debug artifact
       uses: actions/upload-artifact@v4
       with:
-        name: ${{ steps.libname.outputs.NAME }}
-        path: ./build/${{ steps.libname.outputs.NAME }}
+        name: libfingersaber.so
+        path: ./build/libfingersaber.so
         if-no-files-found: error
 
     - name: Upload qmod artifact
@@ -71,6 +68,6 @@ jobs:
     - name: Upload debug artifact
       uses: actions/upload-artifact@v4
       with:
-        name: debug_${{ steps.libname.outputs.NAME }}
-        path: ./build/debug/${{ steps.libname.outputs.NAME }}
+        name: debug_libfingersaber.so
+        path: ./build/debug/libfingersaber.so
         if-no-files-found: error

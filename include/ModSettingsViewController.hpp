@@ -1,9 +1,9 @@
 
 #pragma once
 #include "HMUI/ViewController.hpp"
-#include "bsml/shared/BSML/Components/Settings/ToggleSetting.hpp"
+#include "bsml/BSML/Components/Settings/ToggleSetting.hpp"
 
-#include "custom-types/shared/macros.hpp"
+#include "custom-types/macros.hpp"
 
 DECLARE_CLASS_CODEGEN(FingerSaberSettings, ModSettingsViewController, HMUI::ViewController) {
     DECLARE_INSTANCE_FIELD(UnityW<BSML::ToggleSetting>, modEnabledToggle);

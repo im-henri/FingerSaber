@@ -19,11 +19,13 @@ namespace FingerSaberTracking {
         profile_ = XR_NULL_PATH;
         hands_ = {};
         pinching_ = {};
+        suppressFallback_ = {};
         bindings_.clear();
         suggested_ = false;
         destroy_ = nullptr;
         getBoolean_ = nullptr;
         getFloat_ = nullptr;
+        getProfile_ = nullptr;
     }
 
     void OpenXRHandInteraction::SetInstance(XrInstance instance, PFN_xrGetInstanceProcAddr resolver, bool enabled) {
@@ -45,6 +47,7 @@ namespace FingerSaberTracking {
             Clear();
             return;
         }
+        Resolve("xrGetCurrentInteractionProfile", getProfile_);
         auto path = [&](const char* name, XrPath* output) {
             const auto result = toPath(instance_, name, output);
             FSXR_LOG("path {} result={} ({}) path={}", name, Diagnostics::Result(result), (int)result, (uint64_t)*output);
@@ -145,6 +148,7 @@ namespace FingerSaberTracking {
             Diagnostics::Address(session_), Diagnostics::Address(session), Diagnostics::Address(set_));
         session_ = session;
         pinching_ = {};
+        suppressFallback_ = {};
     }
 
     void OpenXRHandInteraction::ReadActions(XrSession session, bool synced) {
@@ -166,6 +170,14 @@ namespace FingerSaberTracking {
             info.action = ready_;
             const auto readyResult = synced ? getBoolean_(session, &info, &ready) : XR_SESSION_NOT_FOCUSED;
             const bool readyValid = synced && XR_SUCCEEDED(readyResult);
+            // The optical tracker can go inactive before the runtime changes
+            // profiles. Only a real controller profile should take over then.
+            XrInteractionProfileState profile{XR_TYPE_INTERACTION_PROFILE_STATE};
+            if (synced && getProfile_ && getProfile_(session, hands_[i], &profile) == XR_SUCCESS) {
+                suppressFallback_[i] = profile.interactionProfile == profile_ || profile.interactionProfile == XR_NULL_PATH;
+            } else if (synced) {
+                suppressFallback_[i] = (valueValid && pinch.isActive) || (readyValid && ready.isActive);
+            }
             const float threshold = pinching_[i] ? 0.65f : 0.8f;
             pinching_[i] = valueValid && readyValid && ready.isActive && ready.currentState &&
                 pinch.isActive && std::isfinite(pinch.currentState) && pinch.currentState >= threshold;
@@ -181,7 +193,10 @@ namespace FingerSaberTracking {
 
     void OpenXRHandInteraction::EndSession(XrSession session) {
         std::lock_guard lock(mutex_);
-        if (session == session_) pinching_ = {};
+        if (session == session_) {
+            pinching_ = {};
+            suppressFallback_ = {};
+        }
     }
 
     TrackingSample SampleOpenXRBackend(OpenXRHandTracking& hands, OpenXRHandInteraction& interaction,
@@ -202,8 +217,10 @@ namespace FingerSaberTracking {
         const bool attached = set_ && session_ && session == session_;
         FSXR_SAMPLE("apply actions set=0x{:x} attachedSession=0x{:x} sampledSession=0x{:x} attached={} heldLeft={} heldRight={}",
             Diagnostics::Address(set_), Diagnostics::Address(session_), Diagnostics::Address(session), attached, pinching_[0], pinching_[1]);
-        for (size_t i = 0; i < pinching_.size(); ++i)
+        for (size_t i = 0; i < pinching_.size(); ++i) {
             sample.hands[i].pinch = attached && sample.hands[i].tracked && pinching_[i];
+            sample.hands[i].suppressControllerFallback = attached && suppressFallback_[i];
+        }
         return attached;
     }
 }

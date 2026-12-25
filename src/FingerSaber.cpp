@@ -3,8 +3,10 @@
 #include "ModConfig.hpp"
 #include "HandTrackingPolicy.hpp"
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
 #include "GlobalNamespace/OVRInput.hpp"
 #include "GlobalNamespace/OVRManager.hpp"
+#endif
 
 #include "UnityEngine/Transform.hpp"
 #include "UnityEngine/GameObject.hpp"
@@ -29,16 +31,22 @@
 #include <sstream>
 #include <string>
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
 #include "GlobalNamespace/OVRPlugin.hpp"
 #include "GlobalNamespace/OVRHand.hpp"
+#endif
 
 #include "GlobalNamespace/FirstPersonFlyingController.hpp"
 #include "GlobalNamespace/VRController.hpp"
+#if FINGERSABER_OCULUS_HAND_TRACKING
 #include "GlobalNamespace/OVRCameraRig.hpp"
+#endif
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
 #include "GlobalNamespace/OVRSkeleton.hpp"
 #include "GlobalNamespace/OVRSkeletonRenderer.hpp"
 #include "GlobalNamespace/OVRBone.hpp"
+#endif
 
 #include "UnityEngine/EventSystems/PointerInputModule.hpp"
 #include "VRUIControls/VRInputModule.hpp"
@@ -62,7 +70,7 @@
 
 #include "logging.hpp"
 
-#include "metacore-bs/shared/game.hpp"
+#include "metacore-bs/game.hpp"
 
 FingerSaber modManager;
 extern modloader::ModInfo modInfo;
@@ -75,13 +83,18 @@ void FingerSaber::InstallHooks()
     _Hook_GamePause_Pause();
     _Hook_GamePause_WillResume();
     _Hook_MultiplayerLocalActivePlayerGameplayManager_PerformPlayerFail();
+#if FINGERSABER_OCULUS_HAND_TRACKING
     _Hook_BoneVisualization_Update();
+#endif
 
     _Hook_menu_saber_functionality();
 }
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
 const UnityEngine::Color defaultRightColor{0.156863, 0.556863, 0.823529, 1.000000};
 const UnityEngine::Color defaultLeftColor{0.784314, 0.078431, 0.078431, 1.000000};
+
+#endif
 
 void FingerSaber::update_scoreSubmission()
 {
@@ -104,16 +117,20 @@ void FingerSaber::_DestroyHands()
     _xrLines = {};
     _xrSample = {};
     handTrackingObjectsParent = nullptr;
+#if FINGERSABER_OCULUS_HAND_TRACKING
     rightOVRHand = nullptr;
     leftOVRHand = nullptr;
     rightOVRSkeleton = nullptr;
     leftOVRSkeleton = nullptr;
     rightOVRSkeletonRenderer = nullptr;
     leftOVRSkeletonRenderer = nullptr;
+#endif
+
     _rHandIsTracked = _lHandIsTracked = false;
     _rHandClickRequested = _lHandClickRequested = false;
 }
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
 void FingerSaber::_InitializeOculusHands()
 {
     _usingOpenXR = false;
@@ -194,6 +211,8 @@ void FingerSaber::_InitializeOculusHands()
     INFO("Left Handtracking stuff initialized");
 }
 
+#endif
+
 void FingerSaber::createNewSkeletonMaterials()
 {
     // ArrayW::front(predicate) no longer returns an optional and dereferences
@@ -233,6 +252,7 @@ void FingerSaber::ChangeLeftSkeletonRendererColor(UnityEngine::Color col)
         leftHandSkeletonMat->SetColor(("_Color"), col);
 }
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
 void FingerSaber::update_LRHandIsTracked()
 {
     // TODO: Not sure about this one, will need a review
@@ -314,12 +334,16 @@ UnityEngine::Quaternion FingerSaber::GetSaberRotation(GlobalNamespace::OVRSkelet
     return UnityEngine::Quaternion::op_Multiply(rotation, UnityEngine::Quaternion::Euler(left ? 180.f : 0.f, 90.f, 0.f));
 }
 
+#endif
+
 void FingerSaber::update_LRTargetBone()
 {
     const int leftTarget = FingerSaberTracking::SanitizeTarget(getModConfig().LeftHandTargetIdx.GetValue());
     const int rightTarget = FingerSaberTracking::SanitizeTarget(getModConfig().RightHandTargetIdx.GetValue());
     leftHand_isTargetHandRight = leftTarget >= 5;
     rightHand_isTargetHandLeft = rightTarget >= 5;
+#if FINGERSABER_OCULUS_HAND_TRACKING
     leftTargetBone = FingerSaberTracking::TipBone(leftTarget, IsOpenXR(leftHand_isTargetHandRight ? rightOVRSkeleton : leftOVRSkeleton));
     rightTargetBone = FingerSaberTracking::TipBone(rightTarget, IsOpenXR(rightHand_isTargetHandLeft ? leftOVRSkeleton : rightOVRSkeleton));
+#endif
 }

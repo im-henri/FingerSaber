@@ -1,26 +1,31 @@
 ## FingerSaber
 
-Version 0.2.2 targets Beat Saber **1.45.3_30054** on Quest.
+FingerSaber 0.2.3 targets Beat Saber **1.47.0_38915** on Quest.
+It uses Scotland2 0.2.0, beatsaber-hook 10.1.0 and BSML 0.7.1.
 
-Build with QPM, Android NDK 29, CMake and Ninja:
+Build with QPM2, Android NDK 30, CMake 3.25 or newer and Ninja.
 
 ```powershell
-qpm restore
-qpm s build
+qpm2 restore
+qpm2 ndk resolve
+qpm2 qmod zip
 cmake --build build --target fingersaber-policy-check
-qpm s qmod
 ```
 
-The package is `FingerSaber.qmod`. The port uses beatsaber-hook 9.3.0,
-BSML 0.6.5, custom-types 0.21.2 and MetaCoreBS 1.0.1. Pinch clicks use the
-UnityXR input helper. The Oculus backend supports both OVR and OpenXR
-skeleton layouts and initializes the native hand format to match the SDK
-before creating its skeletons. Hand tracking permission is still required.
+In ModsBeforeFriday, select **Hand tracking** in the patch options. Apply
+the patch and install `FingerSaber.qmod` with the 1.47 core mods.
+Fully restart Beat Saber and enable FingerSaber in the mod settings.
+With AutoPause on, the game pauses when it loses both hands.
 
-The **Hand Tracking** setting selects **Auto**, **OpenXR**, or **Oculus**.
-Auto prefers the OpenXR backend when both joint tracking and gesture actions
-are available, and otherwise retains the Oculus backend. Brief tracking loss
-releases clicks and restores controllers without changing the selected backend.
+**OpenXR is currently the only active backend.** Legacy Oculus hand tracking,
+SDK hooks, polling and system-menu gestures are temporarily compiled out with
+`FINGERSABER_OCULUS_HAND_TRACKING=0` in `include/HandTrackingBackends.hpp`.
+Its code is retained behind compile-time guards for later restoration.
+The backend selector is hidden; existing Auto or Oculus config values also use
+OpenXR. If a hand loses tracking, FingerSaber releases its click and tells
+Beat Saber that the corresponding controller has no valid pose. The game
+can switch to the other pointer. The controller becomes available again
+when the hand returns or OpenXR reports a physical controller.
 
 OpenXR reads joints with `XR_EXT_hand_tracking` and pinch/readiness actions
 with `XR_EXT_hand_interaction` (`/interaction_profiles/ext/hand_interaction_ext`,
@@ -41,17 +46,16 @@ and miniature mode use the shared pose interface.
 Fully restart Beat Saber after installing: extensions must be enabled when
 the OpenXR instance is created, and gesture actions must be attached with the
 game's action sets. An already initialized instance that lacks the extensions
-cannot gain them during a scene change. Forced OpenXR remains idle if the
-required capabilities are unavailable; Auto falls back to Oculus.
+cannot gain them during a scene change. Hand tracking remains idle if the
+required OpenXR capabilities are unavailable; there is no Oculus fallback.
 The source-report fallback is confirmed working on PICO: the supplied device
 log shows 26 valid joints for both hands, pinch input, and miniature gameplay.
-Quest OpenXR and Oculus passed user hand-movement, pinch, gameplay, and
+Before Oculus was disabled, Quest OpenXR and Oculus passed user hand-movement, pinch, gameplay, and
 controller-switching checks on the session-fix build; the subsequent source-report
 build also passed an OpenXR optical/controller filtering check on Quest.
 
 The standard hand-interaction profile does not define a system-menu button.
-OpenXR keeps native pause controls and auto-pause; the legacy Oculus menu
-gesture remains available on the Oculus backend.
+OpenXR keeps native pause controls and auto-pause.
 
 Run the native mock-runtime regression checks on the host (no headset or
 Android toolchain needed):
@@ -73,7 +77,7 @@ cmake --build build/openxr-diagnostics
 pwsh ./scripts/createqmod.ps1 -qmodName FingerSaber-OpenXR-Diagnostics -buildDir ./build/openxr-diagnostics
 ```
 
-Set `ANDROID_NDK_HOME` to the same NDK 29 used for the normal build.
+Set `ANDROID_NDK_HOME` to the same NDK 30 used for the normal build.
 Diagnostics default to OFF. The diagnostic build writes `[FSXR]` records with
 runtime identity, extension setup, resolved hook addresses, lifecycle events,
 tracker/action creation results, frame time, raw joint/source flags, pinch
@@ -82,8 +86,8 @@ Sample records are limited to one every two seconds per site, then every ten
 seconds, with at most 120 records per site. Setup/lifecycle results are always
 logged. Tracking and fallback behavior are unchanged.
 
-After installing the diagnostic QMOD, fully restart the game, select
-**Hand Tracking: OpenXR**, and test visible hands and pinching for 20–30 seconds.
+After installing the diagnostic QMOD, fully restart the game and test visible
+hands and pinching for 20–30 seconds.
 Save the full logcat from startup or
 `/sdcard/ModData/com.beatgames.beatsaber/logs2/Paperlog.log` before restarting
 again. The startup marker is `[FSXR] diagnostics enabled`; filtering `FSXR`

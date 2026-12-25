@@ -1,50 +1,12 @@
-$mod = "./mod.json"
-$modTemplate = "./mod.template.json"
-$qpmShared = "./qpm.shared.json"
+$ErrorActionPreference = 'Stop'
+& qpm2 qmod manifest
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-if (Test-Path -Path $modTemplate) {
-    $update = -not (Test-Path -Path $mod)
-
-    if (-not $update) {
-        $update = (Get-Item $modTemplate).LastWriteTime -gt (Get-Item $mod).LastWriteTime
-    }
-
-    if (-not $update -and (Test-Path -Path $qpmShared)) {
-        $update = (Get-Item $qpmShared).LastWriteTime -gt (Get-Item $mod).LastWriteTime
-    }
-
-    if ($update) {
-        & qpm qmod manifest
-        if ($LASTEXITCODE -ne 0) {
-            exit $LASTEXITCODE
-        }
-    }
+$mod = Get-Content -LiteralPath ./mod.json -Raw | ConvertFrom-Json
+$package = Get-Content -LiteralPath ./qpm2.json -Raw | ConvertFrom-Json
+if ($mod.id -ne $package.id -or $mod.version -ne $package.version -or
+    $mod.modloader -ne 'Scotland2' -or $mod.packageVersion -ne '1.47.0_38915' -or
+    $mod.modFiles.Count -ne 1 -or $mod.modFiles[0] -ne 'libfingersaber.so' -or
+    $mod.lateModFiles.Count -ne 0) {
+    throw 'The QMOD manifest must match the FingerSaber package and load early on Beat Saber 1.47.'
 }
-elseif (-not (Test-Path -Path $mod)) {
-    Write-Output "Error: mod.json and mod.template.json were not present"
-    exit 1
-}
-
-Write-Output "Creating qmod from mod.json"
-
-$psVersion = $PSVersionTable.PSVersion.Major
-if ($psVersion -ge 6) {
-    $schemaUrl = "https://raw.githubusercontent.com/Lauriethefish/QuestPatcher.QMod/main/QuestPatcher.QMod/Resources/qmod.schema.json"
-    Invoke-WebRequest $schemaUrl -OutFile ./mod.schema.json
-
-    $schema = "./mod.schema.json"
-    $modJsonRaw = Get-Content $mod -Raw
-    $modSchemaRaw = Get-Content $schema -Raw
-
-    Remove-Item $schema
-
-    Write-Output "Validating mod.json..."
-    if (-not ($modJsonRaw | Test-Json -Schema $modSchemaRaw)) {
-        Write-Output "Error: mod.json is not valid"
-        exit 1
-    }
-}
-else {
-    Write-Output "Could not validate mod.json with schema: powershell version was too low (< 6)"
-}
-exit

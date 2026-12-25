@@ -1,4 +1,6 @@
 #include "FingerSaber.hpp"
+
+#if FINGERSABER_OCULUS_HAND_TRACKING
 #include "main.hpp"
 #include "logging.hpp"
 
@@ -87,3 +89,4 @@ void FingerSaber::_Hook_BoneVisualization_Update()
     INSTALL_HOOK(Logger, OVRSkeleton_UpdateSkeleton);
     INSTALL_HOOK(Logger, OVRSkeletonRenderer_Update);
 }
+#endif

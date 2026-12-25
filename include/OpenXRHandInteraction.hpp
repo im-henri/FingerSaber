@@ -31,6 +31,7 @@ namespace FingerSaberTracking {
         PFN_xrDestroyActionSet destroy_ = nullptr;
         PFN_xrGetActionStateBoolean getBoolean_ = nullptr;
         PFN_xrGetActionStateFloat getFloat_ = nullptr;
+        PFN_xrGetCurrentInteractionProfile getProfile_ = nullptr;
         XrActionSet set_ = XR_NULL_HANDLE;
         XrAction pinch_ = XR_NULL_HANDLE;
         XrAction ready_ = XR_NULL_HANDLE;
@@ -38,6 +39,7 @@ namespace FingerSaberTracking {
         XrPath profile_ = XR_NULL_PATH;
         std::array<XrPath, 2> hands_{};
         std::array<bool, 2> pinching_{};
+        std::array<bool, 2> suppressFallback_{};
         std::vector<XrActionSuggestedBinding> bindings_;
     };
 

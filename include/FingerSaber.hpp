@@ -1,16 +1,20 @@
 #pragma once
 
 #include "main.hpp"
+#include "HandTrackingBackends.hpp"
 #include "OpenXRHandTracking.hpp"
 #include <array>
 
-namespace UnityEngine { class LineRenderer; }
+namespace UnityEngine { class LineRenderer; class Material; }
 
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
 #include "GlobalNamespace/OVRSkeleton.hpp"
 #include "GlobalNamespace/OVRBone.hpp"
 #include "GlobalNamespace/OVRPlugin.hpp"
 #include "GlobalNamespace/OVRHand.hpp"
+#endif
+
 #include "GlobalNamespace/Saber.hpp"
 
 #include "GlobalNamespace/PauseController.hpp"
@@ -34,12 +38,15 @@ public:
     void UpdateTracking();
     void UpdateHandActions();
     void ApplyGameplayHandPose(bool rightSaber);
+    FingerSaberTracking::ControllerPose ControllerPoseFor(bool right) const;
     bool TryGetHandPose(bool right, bool wrist, int target, UnityEngine::Vector3& position, UnityEngine::Quaternion& rotation);
     bool isUsingOpenXR() const { return _usingOpenXR; }
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
     // Creates the legacy Oculus hand components.
     void _InitializeOculusHands();
-    // Tries to destory oculus hand things if they are found. Returns true if destroy call was initiated
+#endif
+    // Destroy FingerSaber's hand objects and release controller overrides.
     void _DestroyHands();
 
     void ChangeRightSkeletonRendererColor(UnityEngine::Color col);
@@ -56,26 +63,32 @@ public:
 
     inline bool getEitherHandIsTracked() { return _lHandIsTracked || _rHandIsTracked; }
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
     void update_LRHandIsTracked();
     void update_LRHandClickRequested();
+#endif
 
     void update_LRTargetBone();
+#if FINGERSABER_OCULUS_HAND_TRACKING
     static UnityEngine::Transform* GetBoneTransform(GlobalNamespace::OVRSkeleton* skeleton, int bone);
     static UnityEngine::Transform* GetWristTransform(GlobalNamespace::OVRSkeleton* skeleton);
 
     static UnityEngine::Quaternion GetSaberRotation(GlobalNamespace::OVRSkeleton* skeleton, UnityEngine::Transform* bone);
 
-    void update_scoreSubmission();
-
     void disable_skeletonRender_lines(GlobalNamespace::OVRSkeletonRenderer *skeletonRenderer);
+#endif
+
+    void update_scoreSubmission();
 
     // Public variables
     bool is_scene_GameCore = false;
     bool is_GamePaused = false;
 
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
     GlobalNamespace::OVRSkeleton::BoneId rightTargetBone = 0;
     GlobalNamespace::OVRSkeleton::BoneId leftTargetBone = 0;
+#endif
     bool leftHand_isTargetHandRight = false;
     bool rightHand_isTargetHandLeft = false;
 
@@ -83,6 +96,7 @@ public:
 
     UnityEngine::GameObject *handTrackingObjectsParent = nullptr;
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
     GlobalNamespace::OVRHand *rightOVRHand = nullptr;
     GlobalNamespace::OVRHand *leftOVRHand = nullptr;
     GlobalNamespace::OVRSkeleton *rightOVRSkeleton = nullptr;
@@ -90,6 +104,8 @@ public:
 
     GlobalNamespace::OVRSkeletonRenderer *rightOVRSkeletonRenderer = nullptr;
     GlobalNamespace::OVRSkeletonRenderer *leftOVRSkeletonRenderer = nullptr;
+
+#endif
 
     UnityEngine::Material *rightHandSkeletonMat = nullptr;
     UnityEngine::Material *leftHandSkeletonMat = nullptr;
@@ -133,7 +149,9 @@ private:
     void _Hook_GamePause_Pause();
     void _Hook_GamePause_WillResume();
     void _Hook_MultiplayerLocalActivePlayerGameplayManager_PerformPlayerFail();
+#if FINGERSABER_OCULUS_HAND_TRACKING
     void _Hook_BoneVisualization_Update();
+#endif
 
     void _Hook_menu_saber_functionality();
 };

@@ -11,7 +11,9 @@
 #include "UnityEngine/LineRenderer.hpp"
 #include "UnityEngine/Material.hpp"
 #include "UnityEngine/Time.hpp"
+#if FINGERSABER_OCULUS_HAND_TRACKING
 #include "GlobalNamespace/OVRInput.hpp"
+#endif
 
 namespace {
     // Palm is not connected to a finger chain. Thumb has four segments;
@@ -21,7 +23,12 @@ namespace {
     };
     int BackendPreference() {
         const int preference = getModConfig().TrackingBackend.GetValue();
+#if FINGERSABER_OCULUS_HAND_TRACKING
         const int sanitized = preference >= 0 && preference <= 2 ? preference : 0;
+#else
+        // Ignore legacy Auto/Oculus selections while the backend is compiled out.
+        const int sanitized = 1;
+#endif
         FSXR_SAMPLE("configuration TrackingBackend={} effective={} ModEnabled={} HandMode={} handRendering={}",
             preference, sanitized, getModConfig().ModEnabled.GetValue(), getModConfig().HandMode.GetValue(),
             getModConfig().handRendering.GetValue());
@@ -34,12 +41,19 @@ void FingerSaber::_InitializeHands(bool preserveParent) {
     const bool keepColors = preserveParent && leftHandSkeletonMat && rightHandSkeletonMat;
     const auto leftColor = keepColors ? leftHandSkeletonMat->GetColor("_Color") : UnityEngine::Color{};
     const auto rightColor = keepColors ? rightHandSkeletonMat->GetColor("_Color") : UnityEngine::Color{};
+#if FINGERSABER_OCULUS_HAND_TRACKING
     const auto sample = BackendPreference() == 2 ? FingerSaberTracking::TrackingSample{} : FingerSaberTracking::SampleOpenXRHands();
     const bool openXR = BackendPreference() == 1 || (BackendPreference() == 0 && sample.ready);
+#else
+    const auto sample = FingerSaberTracking::SampleOpenXRHands();
+    constexpr bool openXR = true;
+#endif
     FSXR_LOG("initialize backend preference={} selected={} ready={} preserveParent={}",
         BackendPreference(), openXR ? "OpenXR" : "Oculus", sample.ready, preserveParent);
     if (openXR) _InitializeOpenXRHands();
+#if FINGERSABER_OCULUS_HAND_TRACKING
     else _InitializeOculusHands();
+#endif
     if (keepColors) {
         ChangeLeftSkeletonRendererColor(leftColor);
         ChangeRightSkeletonRendererColor(rightColor);
@@ -118,8 +132,13 @@ void FingerSaber::UpdateTracking() {
     const int frame = UnityEngine::Time::get_frameCount();
     if (frame == _lastTrackingFrame) return;
     _lastTrackingFrame = frame;
+#if FINGERSABER_OCULUS_HAND_TRACKING
     const auto sample = BackendPreference() == 2 ? FingerSaberTracking::TrackingSample{} : FingerSaberTracking::SampleOpenXRHands();
     const bool openXR = BackendPreference() == 1 || (BackendPreference() == 0 && sample.ready);
+#else
+    const auto sample = FingerSaberTracking::SampleOpenXRHands();
+    constexpr bool openXR = true;
+#endif
     FSXR_SAMPLE("backend selection preference={} selected={} current={} ready={} parent={} leftTracked={} rightTracked={}",
         BackendPreference(), openXR ? "OpenXR" : "Oculus", _usingOpenXR ? "OpenXR" : "Oculus",
         sample.ready, handTrackingObjectsParent != nullptr, sample.hands[0].tracked, sample.hands[1].tracked);
@@ -128,17 +147,23 @@ void FingerSaber::UpdateTracking() {
         // as a reason to fall back to a different provider.
         _InitializeHands(true);
         _lastTrackingFrame = frame;
+#if FINGERSABER_OCULUS_HAND_TRACKING
         INFO("Tracking backend changed to {}", _usingOpenXR ? "OpenXR" : "Oculus");
+#else
+        INFO("Tracking backend initialized: OpenXR");
+#endif
     } else if (!handTrackingObjectsParent && frame >= _retryInitializationFrame) {
         _retryInitializationFrame = frame + 120;
         _InitializeHands();
         _lastTrackingFrame = frame;
     }
     if (_usingOpenXR) UpdateOpenXRVisuals(sample);
+#if FINGERSABER_OCULUS_HAND_TRACKING
     else {
         update_LRHandIsTracked();
         update_LRHandClickRequested();
     }
+#endif
     if (_usingOpenXR) UpdateHandActions();
 }
 
@@ -153,7 +178,9 @@ bool FingerSaber::TryGetHandPose(bool right, bool wrist, int target,
         bone = _xrJoints[hand][joint];
         if (!bone) return false;
         rotation = bone->get_rotation();
-    } else {
+    }
+#if FINGERSABER_OCULUS_HAND_TRACKING
+    else {
         auto skeleton = right ? rightOVRSkeleton : leftOVRSkeleton;
         const bool xrLayout = skeleton && (skeleton->_skeletonType == GlobalNamespace::OVRSkeleton::SkeletonType::XRHandLeft ||
             skeleton->_skeletonType == GlobalNamespace::OVRSkeleton::SkeletonType::XRHandRight);
@@ -161,6 +188,9 @@ bool FingerSaber::TryGetHandPose(bool right, bool wrist, int target,
         if (!bone) return false;
         rotation = GetSaberRotation(skeleton, bone);
     }
+#else
+    else return false;
+#endif
     position = bone->get_position();
     return true;
 }
@@ -193,6 +223,7 @@ void FingerSaber::UpdateHandActions() {
 
     // EXT_hand_interaction defines pinch, aim-activate and grasp, but no
     // system-menu button. Native pause controls and auto-pause still work.
+#if FINGERSABER_OCULUS_HAND_TRACKING
     if (_usingOpenXR || !tracked) return;
     static int lastPauseFrame = -1;
     const int frame = UnityEngine::Time::get_frameCount();
@@ -205,4 +236,5 @@ void FingerSaber::UpdateHandActions() {
             else pauseController->Pause();
         }
     }
+#endif
 }

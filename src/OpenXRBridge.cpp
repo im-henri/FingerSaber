@@ -3,6 +3,7 @@
 #include "main.hpp"
 #include "logging.hpp"
 #include "OpenXRDiagnostics.hpp"
+#include "HandTrackingBackends.hpp"
 
 #include "UnityEngine/XR/OpenXR/Features/OpenXRFeature.hpp"
 
@@ -339,7 +340,8 @@ namespace FingerSaberTracking {
     }
 
     void InstallOpenXRHooks() {
-        FSXR_LOG("diagnostics enabled: pico-source-report-fix-20261022; samples every 2s then 10s, max 120 per site; backend 0=Auto 1=OpenXR 2=Oculus");
+        FSXR_LOG("diagnostics enabled: openxr-only-20261022; samples every 2s then 10s, max 120 per site; Oculus backend compiled in={}",
+            FINGERSABER_OCULUS_HAND_TRACKING != 0);
         ReadUnityBridge();
         static void* loader = dlopen("libopenxr_loader.so", RTLD_NOW | RTLD_LOCAL);
         FSXR_LOG("loader library=0x{:x}", Diagnostics::Address(loader));

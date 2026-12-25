@@ -1,16 +1,18 @@
 {
   "_QPVersion": "1.1.0",
-  "name": "${mod_name}",
+  "name": "FingerSaber",
   "id": "${mod_id}",
   "modloader": "Scotland2",
   "author": "Henri",
   "version": "${version}",
   "packageId": "com.beatgames.beatsaber",
-  "packageVersion": "1.45.3_30054",
+  "packageVersion": "1.47.0_38915",
   "description": "Beat Saber At Your Finger Tips. Discord @drumtool",
   "coverImage": "cover.jpg",
   "dependencies": [],
-  "modFiles": [ "${binary}"],
+  "modFiles": [
+    "libfingersaber.so"
+  ],
   "lateModFiles": [],
   "libraryFiles": [],
   "fileCopies": [],
