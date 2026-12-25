@@ -8,10 +8,10 @@
 #include "HMUI/Touchable.hpp"
 #include "UnityEngine/GameObject.hpp"
 #include "UnityEngine/Transform.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Buttons.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Text.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Settings.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Layout.hpp"
+#include "bsml/BSML-Lite/Creation/Buttons.hpp"
+#include "bsml/BSML-Lite/Creation/Text.hpp"
+#include "bsml/BSML-Lite/Creation/Settings.hpp"
+#include "bsml/BSML-Lite/Creation/Layout.hpp"
 
 DEFINE_TYPE(FingerSaberSettings, ModSettingsViewController);
 
@@ -72,6 +72,22 @@ void FingerSaberSettings::ModSettingsViewController::DidActivate(bool firstActiv
        });
        BSML::Lite::AddHoverHint(this->modEnabledToggle->get_gameObject(),  "Disables the mod. (Disable from BMBF to completely disable the mod)");
 
+#if FINGERSABER_OCULUS_HAND_TRACKING
+        static std::array<std::string_view, 3> backends{"Auto", "OpenXR", "Oculus"};
+        const int savedBackend = getModConfig().TrackingBackend.GetValue();
+        auto trackingBackend = BSML::Lite::CreateDropdown(container->get_transform(), "Hand Tracking",
+            backends[savedBackend >= 0 && savedBackend <= 2 ? savedBackend : 0], backends, [](auto value) {
+                const int backend = value == "OpenXR" ? 1 : value == "Oculus" ? 2 : 0;
+                getModConfig().TrackingBackend.SetValue(backend, true);
+                modManager._InitializeHands(true);
+            });
+        BSML::Lite::AddHoverHint(trackingBackend->get_gameObject(),
+            "Auto uses OpenXR joint tracking and hand interaction when available, otherwise Oculus. Restart after installing to enable OpenXR extensions.");
+
+#else
+        BSML::Lite::CreateText(container->get_transform(), "Hand Tracking: OpenXR");
+#endif
+
         // OtherHandClicks Toggle
         auto OtherHandClicksToggle = BSML::Lite::CreateToggle(container->get_transform(), "Pinch-Click With Other Hand", getModConfig().OtherHandClicks.GetValue(), [](bool value) {
             getModConfig().OtherHandClicks.SetValue(value, true);
@@ -88,11 +104,13 @@ void FingerSaberSettings::ModSettingsViewController::DidActivate(bool firstActiv
         this->handRenderingToggle = BSML::Lite::CreateToggle(container->get_transform(), "Hand-Lines Rendering", getModConfig().handRendering.GetValue(), [](bool value) {
             getModConfig().handRendering.SetValue(value, true);
             // If we went from ON->OFF then must manually disable lines
+#if FINGERSABER_OCULUS_HAND_TRACKING
             if(value == false)
             {
                 modManager.disable_skeletonRender_lines(modManager.rightOVRSkeletonRenderer);
                 modManager.disable_skeletonRender_lines(modManager.leftOVRSkeletonRenderer);
             }
+#endif
         });
         BSML::Lite::AddHoverHint(handRenderingToggle->get_gameObject(), "Toggle the hand-lines rendering");
 

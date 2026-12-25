@@ -1,0 +1,103 @@
+{
+  "configVersion": "2.0.0",
+  "id": "fingersaber",
+  "version": "0.2.3",
+  "additionalData": {
+    "url": "https://github.com/FrozenAlex/FingerSaber"
+  },
+  "workspace": {
+    "scripts": {
+      "build": [
+        "cmake -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -S . -B build",
+        "cmake --build build"
+      ],
+      "clean": [
+        "cmake --build build --target clean"
+      ],
+      "qmod": [
+        "qpm2 qmod zip"
+      ],
+      "copy": [
+        "pwsh ./scripts/copy.ps1"
+      ],
+      "logcat": [
+        "pwsh ./scripts/start-logging.ps1"
+      ],
+      "restart": [
+        "pwsh ./scripts/restart-game.ps1"
+      ],
+      "stack": [
+        "pwsh ./scripts/ndk-stack.ps1"
+      ],
+      "tomb": [
+        "pwsh ./scripts/pull-tombstone.ps1"
+      ]
+    },
+    "ndk": "^30.0.16248370",
+    "outBinaries": [
+      "build/libfingersaber.so"
+    ],
+    "toolchainOut": "toolchain.json",
+    "cmake": true
+  },
+  "qmod": {
+    "id": "fingersaber",
+    "template": "mod.template.json",
+    "output": "FingerSaber.qmod",
+    "searchDirs": [
+      "./build",
+      "./extern/libs"
+    ],
+    "includeFiles": []
+  },
+  "dependencies": {
+    "beatsaber-hook": {
+      "versionRange": "^10.1.0",
+      "qmod": "required"
+    },
+    "bs-cordl": {
+      "versionRange": "^4700.0.0",
+      "qmod": "none"
+    },
+    "bsml": {
+      "versionRange": "^0.7.1",
+      "qmod": "required"
+    },
+    "custom-types": {
+      "versionRange": "^1.1.1",
+      "qmod": "required"
+    },
+    "flamingo": {
+      "versionRange": "^1.3.4",
+      "qmod": "required"
+    },
+    "paper2_scotland2": {
+      "versionRange": "^4.9.0",
+      "qmod": "required"
+    },
+    "reflectcpp": {
+      "versionRange": "^0.27.1",
+      "qmod": "required"
+    },
+    "metacore": {
+      "versionRange": "^2.0.8",
+      "qmod": "required"
+    },
+    "metacore-bs": {
+      "versionRange": "^1.1.2",
+      "qmod": "required"
+    }
+  },
+  "devDependencies": {
+    "config-utils": {
+      "versionRange": "^3.2.1",
+      "qmod": "none"
+    },
+    "scotland2": {
+      "versionRange": "^0.2.0",
+      "qmod": "none"
+    }
+  },
+  "dependenciesDirectory": "extern",
+  "sharedDirectory": "shared"
+}

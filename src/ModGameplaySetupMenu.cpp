@@ -2,10 +2,10 @@
 
 #include "ModConfig.hpp"
 #include "logging.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Layout.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Buttons.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Settings.hpp"
-#include "bsml/shared/BSML-Lite/Creation/Text.hpp"
+#include "bsml/BSML-Lite/Creation/Layout.hpp"
+#include "bsml/BSML-Lite/Creation/Buttons.hpp"
+#include "bsml/BSML-Lite/Creation/Settings.hpp"
+#include "bsml/BSML-Lite/Creation/Text.hpp"
 
 #include "FingerSaber.hpp"
 
@@ -29,11 +29,13 @@ void FingerSaberSettings::ModGameplaySetupMenu::DidActivate(bool firstActivation
         handRenderingToggle = BSML::Lite::CreateToggle(container->get_transform(), "Hand-Lines Rendering", getModConfig().handRendering.GetValue(), [](bool value) {
             getModConfig().handRendering.SetValue(value, true);
             // If we went from ON->OFF then must manually disable lines
+#if FINGERSABER_OCULUS_HAND_TRACKING
             if(value == false)
             {
                 modManager.disable_skeletonRender_lines(modManager.rightOVRSkeletonRenderer);
                 modManager.disable_skeletonRender_lines(modManager.leftOVRSkeletonRenderer);
             }
+#endif
         });
         BSML::Lite::AddHoverHint(handRenderingToggle->get_gameObject(), "Toggle the hand-lines rendering");
     }

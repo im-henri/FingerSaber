@@ -68,3 +68,9 @@ mod.json.schema
 
 # Ndk path
 ndkpath.txt
+.cache
+
+# Local QPM2 settings and generated toolchain
+qpm.settings.json
+toolchain.json
+mod.schema.json

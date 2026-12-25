@@ -5,8 +5,8 @@
 
 #include "ModSettingsViewController.hpp"
 #include "ModGameplaySetupMenu.hpp"
-#include "bsml/shared/Helpers/delegates.hpp"
-#include "bsml/shared/BSML.hpp"
+#include "bsml/Helpers/delegates.hpp"
+#include "bsml/BSML.hpp"
 
 inline modloader::ModInfo modInfo = {MOD_ID, VERSION, 0};  // Stores the ID and version of our mod, and is sent to the modloader upon startup
 
@@ -24,10 +24,11 @@ extern "C" __attribute__((visibility("default"))) void setup(CModInfo& info) {
 // Called later on in the game loading - a good time to install function hooks
 extern "C" __attribute__((visibility("default"))) void load() {
 
-    il2cpp_functions::Init();
+    i2c::functions::initialize();
     BSML::Init();
 
     INFO("Installing hooks...");
+    FingerSaberTracking::InstallOpenXRHooks();
     modManager.InstallHooks();
     INFO("Installed all hooks!");
 

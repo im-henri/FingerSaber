@@ -24,7 +24,7 @@ MAKE_HOOK_MATCH(
         return;
 
     // Must re-create hands when failed in MP
-    modManager._InitializeOculusHands();
+    modManager._InitializeHands();
 
     modManager.multiplayerGameFailed = true;
 }

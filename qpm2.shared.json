@@ -1,0 +1,219 @@
+{
+  "$schema": "https://raw.githubusercontent.com/QuestPackageManager/QPM.Package/refs/heads/main/qpm.shared.schema.json",
+  "config": {
+    "configVersion": "2.0.0",
+    "id": "fingersaber",
+    "version": "0.2.3",
+    "additionalData": {
+      "description": "",
+      "author": "",
+      "license": "",
+      "url": "https://github.com/FrozenAlex/FingerSaber"
+    },
+    "workspace": {
+      "scripts": {
+        "build": [
+          "cmake -G Ninja -DCMAKE_BUILD_TYPE=RelWithDebInfo -S . -B build",
+          "cmake --build build"
+        ],
+        "clean": [
+          "cmake --build build --target clean"
+        ],
+        "copy": [
+          "pwsh ./scripts/copy.ps1"
+        ],
+        "logcat": [
+          "pwsh ./scripts/start-logging.ps1"
+        ],
+        "qmod": [
+          "qpm2 qmod zip"
+        ],
+        "restart": [
+          "pwsh ./scripts/restart-game.ps1"
+        ],
+        "stack": [
+          "pwsh ./scripts/ndk-stack.ps1"
+        ],
+        "tomb": [
+          "pwsh ./scripts/pull-tombstone.ps1"
+        ]
+      },
+      "ndk": "^30.0.16248370",
+      "outBinaries": [
+        "build/libfingersaber.so"
+      ],
+      "toolchainOut": "toolchain.json",
+      "cmake": true
+    },
+    "qmod": {
+      "output": "FingerSaber.qmod",
+      "template": "mod.template.json",
+      "searchDirs": [
+        "./build",
+        "./extern/libs"
+      ],
+      "includeFiles": [],
+      "id": "fingersaber"
+    },
+    "dependencies": {
+      "beatsaber-hook": {
+        "versionRange": "^10.1.0",
+        "qmod": "required"
+      },
+      "bs-cordl": {
+        "versionRange": "^4700.0.0",
+        "qmod": "none"
+      },
+      "bsml": {
+        "versionRange": "^0.7.1",
+        "qmod": "required"
+      },
+      "custom-types": {
+        "versionRange": "^1.1.1",
+        "qmod": "required"
+      },
+      "flamingo": {
+        "versionRange": "^1.3.4",
+        "qmod": "required"
+      },
+      "metacore": {
+        "versionRange": "^2.0.8",
+        "qmod": "required"
+      },
+      "metacore-bs": {
+        "versionRange": "^1.1.2",
+        "qmod": "required"
+      },
+      "paper2_scotland2": {
+        "versionRange": "^4.9.0",
+        "qmod": "required"
+      },
+      "reflectcpp": {
+        "versionRange": "^0.27.1",
+        "qmod": "required"
+      }
+    },
+    "devDependencies": {
+      "config-utils": {
+        "versionRange": "^3.2.1",
+        "qmod": "none"
+      },
+      "scotland2": {
+        "versionRange": "^0.2.0",
+        "qmod": "none"
+      }
+    },
+    "dependenciesDirectory": "extern",
+    "sharedDirectory": "shared"
+  },
+  "restoredDependencies": {
+    "beatsaber-hook": {
+      "restoredVersion": "10.1.0",
+      "qpkgChecksum": "cbd28dda50ad6eee2eb8efdb7e403e03cef36c911841bffbee158b88abb021e2",
+      "restoredBinaries": [
+        "build/libbeatsaber-hook.so"
+      ],
+      "restoredEnv": {}
+    },
+    "bs-cordl": {
+      "restoredVersion": "4700.0.0",
+      "qpkgChecksum": "e232563822580a2a8d4ff6f665acfb5657ceaafc8c1641e12a4a6abd469f7e2a",
+      "restoredBinaries": [],
+      "restoredEnv": {
+        "QMOD_GAME_ID": "com.beatgames.beatsaber",
+        "QMOD_GAME_VERSION": "1.47.0_38915"
+      }
+    },
+    "bsml": {
+      "restoredVersion": "0.7.1",
+      "qpkgChecksum": "f83875a49515b1fffe54c4e8771860eaf69576ce4c70d4e629d33356fdc949f2",
+      "restoredBinaries": [
+        "build/libbsml.so"
+      ],
+      "restoredEnv": {}
+    },
+    "config-utils": {
+      "restoredVersion": "3.2.1",
+      "qpkgChecksum": "7e6af6b4926b028b18afe947741cd2765272b76d761f75470537a4e86472c842",
+      "restoredBinaries": [],
+      "restoredEnv": {}
+    },
+    "custom-types": {
+      "restoredVersion": "1.1.1",
+      "qpkgChecksum": "ccb440d4f61957d907ddedf57457240f04768fbd6012eb235b2e8777502ce2e6",
+      "restoredBinaries": [
+        "build/libcustom-types.so"
+      ],
+      "restoredEnv": {}
+    },
+    "flamingo": {
+      "restoredVersion": "1.3.4",
+      "qpkgChecksum": "a80da814f2312fa9d92ee012adeaee0ef028dc6aba15abbe9553be5982d8b51b",
+      "restoredBinaries": [
+        "build/libflamingo.so"
+      ],
+      "restoredEnv": {}
+    },
+    "fmt": {
+      "restoredVersion": "12.2.1",
+      "qpkgChecksum": "918012cba1ed2c388ffab91a7bf66e101d0afea8581f0aad9d971097f4217e7d",
+      "restoredBinaries": [],
+      "restoredEnv": {}
+    },
+    "libil2cpp": {
+      "restoredVersion": "39.0.1",
+      "qpkgChecksum": "d842433f7b4674588bbb10cd269914390b2c2baa4d99e99d0cb2133e997305df",
+      "restoredBinaries": [],
+      "restoredEnv": {}
+    },
+    "metacore": {
+      "restoredVersion": "2.0.8",
+      "qpkgChecksum": "9daf4289cd8f1113fd813bd8e0fb719caa80f74af9b1aa7edafcb87cc8aee21d",
+      "restoredBinaries": [
+        "build/libmetacore.so"
+      ],
+      "restoredEnv": {}
+    },
+    "metacore-bs": {
+      "restoredVersion": "1.1.2",
+      "qpkgChecksum": "e6d4354bb6bf583d332239c4f66976be4196a09ae5a6558d0e02eb8ad8538190",
+      "restoredBinaries": [
+        "build/libmetacore-bs.so"
+      ],
+      "restoredEnv": {}
+    },
+    "paper2_scotland2": {
+      "restoredVersion": "4.9.0",
+      "qpkgChecksum": "89c71c75d4c1a000807d7201a7cae8f9e850e5e2ee721398db1e25e035df02fc",
+      "restoredBinaries": [
+        "build/arm64-v8a/libpaper2_scotland2.so"
+      ],
+      "restoredEnv": {}
+    },
+    "reflectcpp": {
+      "restoredVersion": "0.27.1",
+      "qpkgChecksum": "57472f1f3248042b2fd6afdd7dbe19a59f22612fa5e2c6c3f09d053edb27665b",
+      "restoredBinaries": [
+        "build/libreflectcpp.so"
+      ],
+      "restoredEnv": {}
+    },
+    "scotland2": {
+      "restoredVersion": "0.2.0",
+      "qpkgChecksum": "8beee8a6bda628d0aec930e28c8fbf5a826b2234338990c154d1e59beb53d1a9",
+      "restoredBinaries": [
+        "build/libsl2.so"
+      ],
+      "restoredEnv": {}
+    },
+    "tinyxml2": {
+      "restoredVersion": "10.0.0",
+      "qpkgChecksum": "809b7c2501da57bc0a400154dfac65b4355fe310f4893490abbafa898e97265e",
+      "restoredBinaries": [
+        "build/libtinyxml2.so"
+      ],
+      "restoredEnv": {}
+    }
+  },
+  "env": {}
+}

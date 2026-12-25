@@ -1,0 +1,73 @@
+name: NDK build
+
+env:
+  module_id: fingersaber
+  qmodName: FingerSaber
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, dev ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+    - uses: actions/checkout@v4
+      name: Checkout
+      with:
+        submodules: true
+        lfs: true
+
+    - uses: seanmiddleditch/gha-setup-ninja@v5
+
+    - name: Set up QPM2
+      uses: Fernthedev/qpm-action@v2
+      with:
+        resolve_ndk: true
+        workflow_token: ${{ secrets.GITHUB_TOKEN }}
+        restore: true
+        cache: true
+
+    - name: Build FingerSaber and check the QMOD
+      run: |
+        qpm2 qmod zip
+        cmake --build build --target fingersaber-policy-check
+        unzip -t "$qmodName.qmod"
+        unzip -p "$qmodName.qmod" libfingersaber.so | cmp - build/libfingersaber.so
+        unzip -p "$qmodName.qmod" mod.json | jq -e --slurpfile qpm qpm2.json '
+          .id == $qpm[0].id and .version == $qpm[0].version and
+          .modloader == "Scotland2" and .packageVersion == "1.47.0_38915" and
+          .modFiles == ["libfingersaber.so"] and .lateModFiles == [] and
+          (.dependencies | map({key: .id, value: .version}) | from_entries) ==
+          ($qpm[0].dependencies | with_entries(select(.value.qmod == "required") | .value = .value.versionRange))'
+
+    - name: Test OpenXR tracking
+      run: |
+        cmake -S tests -B build/host -G Ninja
+        cmake --build build/host
+        ctest --test-dir build/host --output-on-failure
+
+    - name: Upload non-debug artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: libfingersaber.so
+        path: ./build/libfingersaber.so
+        if-no-files-found: error
+
+    - name: Upload qmod artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: ${{env.qmodName}}.qmod
+        path: ./${{ env.qmodName }}.qmod
+        if-no-files-found: error
+
+    - name: Upload debug artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: debug_libfingersaber.so
+        path: ./build/debug/libfingersaber.so
+        if-no-files-found: error
